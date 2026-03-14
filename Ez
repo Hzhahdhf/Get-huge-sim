@@ -1,0 +1,157 @@
+local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
+
+local Window = Fluent:CreateWindow({
+    Title = "Nyx × Fluent | Get Huge Simulator",
+    SubTitle = "chaos & elegance",
+    TabWidth = 160,
+    Size = UDim2.fromOffset(580, 460),
+    Acrylic = true,  -- blur de fondo
+    Theme = "Dark",
+    MinimizeKey = Enum.KeyCode.LeftControl
+})
+
+local Tabs = {
+    Farming = Window:AddTab({ Title = "Farming", Icon = "zap" }),
+    Shop = Window:AddTab({ Title = "Shop", Icon = "shopping-bag" }),
+    Misc = Window:AddTab({ Title = "Misc", Icon = "settings" })
+}
+
+local Options = Fluent.Options
+
+-- Globals
+local toggles = { Lift = false, Sell = false, Collect = false, King = false, Weights = false, DNA = false }
+
+local rs = game:GetService("ReplicatedStorage")
+local remotes = rs.Remotes
+
+local function safeFire(r) pcall(function() r:FireServer() end) end
+local function safeInvoke(r, ...) pcall(function() r:InvokeServer(...) end) end
+
+-- Farming Tab
+Tabs.Farming:AddToggle("AutoLift", {
+    Title = "Auto Lift",
+    Default = false,
+    Callback = function(v)
+        toggles.Lift = v
+        task.spawn(function()
+            while toggles.Lift do task.wait() safeFire(remotes.LiftWeight) end
+        end)
+    end
+})
+
+Tabs.Farming:AddToggle("AutoSell", {
+    Title = "Auto Sell",
+    Default = false,
+    Callback = function(v)
+        toggles.Sell = v
+        task.spawn(function()
+            while toggles.Sell do task.wait(0.8) safeFire(remotes.SellStrengthRequest) end
+        end)
+    end
+})
+
+Tabs.Farming:AddToggle("AutoCollect", {
+    Title = "Auto Collect Gems/Coins",
+    Default = false,
+    Callback = function(v)
+        toggles.Collect = v
+        task.spawn(function()
+            while toggles.Collect do
+                task.wait(1)
+                local root = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if root then
+                    for _, v in workspace.ConsumableSpawns:GetDescendants() do
+                        if v:IsA("TouchTransmitter") then
+                            firetouchinterest(root, v.Parent, 0)
+                            task.wait(0.02)
+                            firetouchinterest(root, v.Parent, 1)
+                        end
+                    end
+                end
+            end
+        end)
+    end
+})
+
+Tabs.Farming:AddToggle("AutoKing", {
+    Title = "Auto King Zone (Gems)",
+    Default = false,
+    Callback = function(v)
+        toggles.King = v
+        task.spawn(function()
+            while toggles.King do
+                task.wait(1.2)
+                local hrp = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character.HumanoidRootPart
+                if hrp then hrp.CFrame = CFrame.new(207.045685, 360.756317, -1191.72351) end
+            end
+        end)
+    end
+})
+
+-- Shop Tab
+Tabs.Shop:AddToggle("AutoWeights", {
+    Title = "Auto Buy All Weights",
+    Default = false,
+    Callback = function(v)
+        toggles.Weights = v
+        task.spawn(function()
+            while toggles.Weights do
+                task.wait(1.4)
+                safeInvoke(remotes.Shop.RequestBuyAll, "Weight", "Islands")
+            end
+        end)
+    end
+})
+
+Tabs.Shop:AddToggle("AutoDNA", {
+    Title = "Auto Upgrade DNA (1-100)",
+    Default = false,
+    Callback = function(v)
+        toggles.DNA = v
+        if v then Fluent:Notify({Title="Alerta",Content="Muy spammy → riesgo de ban",Duration=6}) end
+        task.spawn(function()
+            while toggles.DNA do
+                for i=1,100 do
+                    if not toggles.DNA then break end
+                    safeInvoke(remotes.Shop.RequestPurchase, i, "DNA", "Islands")
+                    task.wait(0.1)
+                end
+                task.wait(0.6)
+            end
+        end)
+    end
+})
+
+-- Misc Tab
+Tabs.Misc:AddSlider("WalkSpeed", {
+    Title = "Walk Speed",
+    Min = 16,
+    Max = 300,
+    Default = 16,
+    Rounding = 0,
+    Callback = function(v)
+        local hum = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.WalkSpeed = v end
+    end
+})
+
+Tabs.Misc:AddSlider("JumpPower", {
+    Title = "Jump Power",
+    Min = 50,
+    Max = 400,
+    Default = 50,
+    Rounding = 0,
+    Callback = function(v)
+        local hum = game.Players.LocalPlayer.Character and game.Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.JumpPower = v end
+    end
+})
+
+Fluent:Notify({Title="Nyx + Fluent",Content="Cargado. Diseño premium activado.",Duration=5})
+
+game.Players.LocalPlayer.CharacterAdded:Connect(function(char)
+    task.wait(0.8)
+    local hum = char:WaitForChild("Humanoid")
+    hum.WalkSpeed = Options.WalkSpeed.Value
+    hum.JumpPower = Options.JumpPower.Value
+end)
